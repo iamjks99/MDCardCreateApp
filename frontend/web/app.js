@@ -555,9 +555,10 @@ function initLayoutSplitter() {
     const cs = window.getComputedStyle(layout);
     const padL = parseFloat(cs.paddingLeft) || 0;
     const padR = parseFloat(cs.paddingRight) || 0;
-    const usableWidth = rect.width - padL - padR - 24;
+    const splitterWidth = splitter.getBoundingClientRect().width || 8;
+    const usableWidth = rect.width - padL - padR - splitterWidth;
     if (usableWidth <= 0) return;
-    const leftWidth = clientX - rect.left - padL - 12;
+    const leftWidth = clientX - rect.left - padL - splitterWidth / 2;
     const pct = (leftWidth / usableWidth) * 100;
     applyLayoutRatio(pct, true);
   };
