@@ -1,0 +1,27 @@
+# Secrets & Environment
+.env
+.env.*
+!.env.example
+
+# Python Virtualenv & Caches
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Runtime Outputs, Logs & Local DB
+outputs/
+logs/
+*.db
+*.sqlite
+*.sqlite3
+*.recovered
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

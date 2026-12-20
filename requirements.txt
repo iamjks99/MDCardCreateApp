@@ -1,0 +1,8 @@
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+pydantic>=2.7.0
+pytest>=8.0.0
+# 운영 PostgreSQL(JSONB) 연동 시 주석 해제:
+# psycopg[binary]>=3.2.0
+# 운영 MySQL 8.0+(JSON) 연동 시 주석 해제:
+# pymysql>=1.1.0

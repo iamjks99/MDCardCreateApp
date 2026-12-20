@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>MDCardCreateApp - Web Client</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 780px; margin: 36px auto; padding: 0 20px; line-height: 1.6; color: #1f2937; }
+  label { display: block; font-weight: 600; margin-top: 12px; }
+  input, textarea { width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; margin-top: 4px; box-sizing: border-box; }
+  button { margin-top: 16px; padding: 10px 18px; background: #2563eb; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+  pre { background: #f8fafc; border: 1px solid #e2e8f0; padding: 12px; border-radius: 6px; overflow-x: auto; margin-top: 16px; }
+</style>
+</head>
+<body>
+  <h1>MDCardCreateApp 웹 입력 화면 (Front-end Web)</h1>
+  <label>사용자 ID</label>
+  <input id="userId" value="user_web" />
+  <label>주제</label>
+  <input id="topic" value="경제 선행지수 웹·모바일 푸시" />
+  <label>기술 스택 (REPLACE)</label>
+  <input id="stack" value="Flutter + FastAPI + PostgreSQL(JSONB) + WebPush/FCM" />
+  <label>추가 테스트 케이스 (줄바꿈으로 APPEND)</label>
+  <textarea id="tcs" rows="3">선행지수 발표 지연/결측치 경계값 검증
+웹·모바일 푸시 중복 발송 방지 검증</textarea>
+  <button onclick="sendCard()">Back-end API(/cards/generate) 요청</button>
+  <pre id="result">요청 결과가 여기에 표시됩니다.</pre>
+<script>
+async function sendCard() {
+  const payload = {
+    code: "WEB_INPUT_TOPIC",
+    user_id: document.getElementById("userId").value,
+    topic: document.getElementById("topic").value,
+    overrides: { tech_stack: { mode: "REPLACE", value: document.getElementById("stack").value } },
+    appends: {
+      test_cases: document.getElementById("tcs").value
+        .split("\n")
+        .map(v => ({ value: v.trim() }))
+        .filter(x => x.value)
+    }
+  };
+  try {
+    const res = await fetch("http://localhost:8000/cards/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    document.getElementById("result").textContent = JSON.stringify(data, null, 2);
+  } catch (err) {
+    document.getElementById("result").textContent = "API 연결 실패(백엔드 서버 실행 여부 확인): " + err;
+  }
+}
+</script>
+</body>
+</html>
