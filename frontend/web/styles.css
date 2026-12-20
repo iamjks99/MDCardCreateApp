@@ -70,18 +70,71 @@ body {
 }
 
 .layout {
-  max-width: 1480px;
+  --left-pane-ratio: 60%;
+  max-width: 1720px;
   margin: 18px auto 40px;
   padding: 0 18px;
   display: grid;
-  grid-template-columns: 400px 1fr;
-  gap: 18px;
+  grid-template-columns: minmax(360px, var(--left-pane-ratio)) 12px minmax(320px, 1fr);
+  gap: 6px;
   align-items: start;
 }
 
-@media (max-width: 1080px) {
+.pane {
+  min-width: 0;
+}
+
+.splitter {
+  align-self: stretch;
+  min-height: 520px;
+  cursor: col-resize;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  transition: background 0.15s ease;
+  user-select: none;
+  touch-action: none;
+}
+
+.splitter:hover,
+.splitter.dragging,
+.splitter:focus-visible {
+  background: #dbeafe;
+  outline: none;
+}
+
+.splitter-handle {
+  width: 4px;
+  height: 64px;
+  border-radius: 999px;
+  background: #94a3b8;
+  transition: background 0.15s ease, height 0.15s ease;
+}
+
+.splitter:hover .splitter-handle,
+.splitter.dragging .splitter-handle {
+  background: var(--primary);
+  height: 96px;
+}
+
+body.resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
+body.resizing iframe {
+  pointer-events: none;
+}
+
+@media (max-width: 960px) {
   .layout {
     grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .splitter {
+    display: none;
   }
 }
 
@@ -337,15 +390,9 @@ textarea:focus {
 
 .stepper {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   gap: 8px;
   margin-bottom: 14px;
-}
-
-@media (max-width: 760px) {
-  .stepper {
-    grid-template-columns: repeat(2, 1fr);
-  }
 }
 
 .stage-card {
@@ -410,8 +457,8 @@ textarea:focus {
 
 .doc-workspace {
   display: grid;
-  grid-template-columns: 230px 1fr;
-  gap: 14px;
+  grid-template-columns: minmax(165px, 210px) 1fr;
+  gap: 12px;
 }
 
 @media (max-width: 860px) {

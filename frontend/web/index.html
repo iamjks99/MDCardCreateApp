@@ -18,9 +18,9 @@
     </div>
   </header>
 
-  <main class="layout">
+  <main id="mainLayout" class="layout">
     <!-- 좌측 컬럼: 프로젝트 생성 폼 + 프로젝트 목록 -->
-    <section>
+    <section id="leftPane" class="pane">
       <div class="panel">
         <div class="panel-header">
           <h2>1. 새 프로젝트 / 카드 세트 생성</h2>
@@ -117,8 +117,21 @@
       </div>
     </section>
 
+    <!-- 좌우 비율 드래그 조절 스플리터 (기본 6:4) -->
+    <div
+      id="layoutSplitter"
+      class="splitter"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="좌우 패널 크기 조절"
+      tabindex="0"
+      title="드래그하여 좌우 너비 조절 (더블클릭: 6:4 초기화)"
+    >
+      <div class="splitter-handle"></div>
+    </div>
+
     <!-- 우측 컬럼: 승인 게이트 & 문서 미리보기 -->
-    <section>
+    <section id="rightPane" class="pane">
       <div class="panel">
         <div class="panel-header">
           <div>

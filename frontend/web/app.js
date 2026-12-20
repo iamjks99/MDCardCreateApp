@@ -504,7 +504,111 @@ function handleDownloadZip() {
   window.location.href = `/api/projects/${encodeURIComponent(pid)}/export`;
 }
 
+const LAYOUT_RATIO_STORAGE_KEY = "mdcard_left_pane_ratio";
+const DEFAULT_LEFT_RATIO = 60;
+const MIN_LEFT_RATIO = 30;
+const MAX_LEFT_RATIO = 75;
+
+function clampRatio(pct) {
+  return Math.min(MAX_LEFT_RATIO, Math.max(MIN_LEFT_RATIO, pct));
+}
+
+function applyLayoutRatio(pct, persist = true) {
+  const layout = $("mainLayout");
+  if (!layout) return;
+  const clamped = Math.round(clampRatio(pct) * 10) / 10;
+  layout.style.setProperty("--left-pane-ratio", `${clamped}%`);
+  const splitter = $("layoutSplitter");
+  if (splitter) {
+    splitter.setAttribute("aria-valuenow", String(Math.round(clamped)));
+    splitter.title = `좌우 비율 ${Math.round(clamped)}:${Math.round(100 - clamped)} · 드래그로 조절 (더블클릭: 6:4 초기화)`;
+  }
+  if (persist) {
+    try {
+      localStorage.setItem(LAYOUT_RATIO_STORAGE_KEY, String(clamped));
+    } catch (_) {
+      // ignore storage errors
+    }
+  }
+}
+
+function initLayoutSplitter() {
+  const layout = $("mainLayout");
+  const splitter = $("layoutSplitter");
+  if (!layout || !splitter) return;
+
+  let initialRatio = DEFAULT_LEFT_RATIO;
+  try {
+    const saved = parseFloat(localStorage.getItem(LAYOUT_RATIO_STORAGE_KEY) || "");
+    if (Number.isFinite(saved)) {
+      initialRatio = clampRatio(saved);
+    }
+  } catch (_) {
+    // ignore storage errors
+  }
+  applyLayoutRatio(initialRatio, false);
+
+  let isDragging = false;
+
+  const updateFromClientX = (clientX) => {
+    const rect = layout.getBoundingClientRect();
+    const cs = window.getComputedStyle(layout);
+    const padL = parseFloat(cs.paddingLeft) || 0;
+    const padR = parseFloat(cs.paddingRight) || 0;
+    const usableWidth = rect.width - padL - padR - 24;
+    if (usableWidth <= 0) return;
+    const leftWidth = clientX - rect.left - padL - 12;
+    const pct = (leftWidth / usableWidth) * 100;
+    applyLayoutRatio(pct, true);
+  };
+
+  splitter.addEventListener("pointerdown", (ev) => {
+    if (ev.button !== 0) return;
+    isDragging = true;
+    splitter.classList.add("dragging");
+    document.body.classList.add("resizing");
+    splitter.setPointerCapture(ev.pointerId);
+  });
+
+  splitter.addEventListener("pointermove", (ev) => {
+    if (!isDragging) return;
+    updateFromClientX(ev.clientX);
+  });
+
+  const stopDrag = (ev) => {
+    if (!isDragging) return;
+    isDragging = false;
+    splitter.classList.remove("dragging");
+    document.body.classList.remove("resizing");
+    if (ev && splitter.hasPointerCapture(ev.pointerId)) {
+      splitter.releasePointerCapture(ev.pointerId);
+    }
+  };
+
+  splitter.addEventListener("pointerup", stopDrag);
+  splitter.addEventListener("pointercancel", stopDrag);
+
+  splitter.addEventListener("dblclick", () => {
+    applyLayoutRatio(DEFAULT_LEFT_RATIO, true);
+  });
+
+  splitter.addEventListener("keydown", (ev) => {
+    const current = parseFloat(layout.style.getPropertyValue("--left-pane-ratio")) || DEFAULT_LEFT_RATIO;
+    if (ev.key === "ArrowLeft") {
+      ev.preventDefault();
+      applyLayoutRatio(current - 2, true);
+    } else if (ev.key === "ArrowRight") {
+      ev.preventDefault();
+      applyLayoutRatio(current + 2, true);
+    } else if (ev.key === "Home") {
+      ev.preventDefault();
+      applyLayoutRatio(DEFAULT_LEFT_RATIO, true);
+    }
+  });
+}
+
 async function initApp() {
+  initLayoutSplitter();
   $("domainSelect").addEventListener("change", updateDefaultStackHint);
   $("projectForm").addEventListener("submit", handleCreateProject);
   $("btnResetForm").addEventListener("click", resetForm);
