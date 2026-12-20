@@ -1,8 +1,12 @@
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, HTTPException, Query, Response
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from backend.api.card_service import TOPICS_3, execute_batch, process_single_card
@@ -58,8 +62,26 @@ def create_app(settings: Optional[AppSettings] = None) -> FastAPI:
     service = ProjectService(active_settings)
 
     fastapi_app = FastAPI(title="MDCardCreateApp API", version="4.0.0")
+    fastapi_app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=False,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
     fastapi_app.state.settings = active_settings
     fastapi_app.state.project_service = service
+
+    web_dir = Path(__file__).resolve().parents[2] / "frontend" / "web"
+    if web_dir.exists():
+        fastapi_app.mount("/static", StaticFiles(directory=str(web_dir)), name="static")
+
+    @fastapi_app.get("/", include_in_schema=False)
+    async def serve_web_index() -> Response:
+        index_path = web_dir / "index.html"
+        if index_path.exists():
+            return FileResponse(index_path, media_type="text/html; charset=utf-8")
+        raise HTTPException(status_code=404, detail="웹 UI index.html 파일을 찾을 수 없습니다.")
 
     # ------------------------------------------------------------------
     # 헬스체크 및 메타 조회

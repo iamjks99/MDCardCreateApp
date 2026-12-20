@@ -1,55 +1,181 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
-<title>MDCardCreateApp - Web Client</title>
-<style>
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 780px; margin: 36px auto; padding: 0 20px; line-height: 1.6; color: #1f2937; }
-  label { display: block; font-weight: 600; margin-top: 12px; }
-  input, textarea { width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; margin-top: 4px; box-sizing: border-box; }
-  button { margin-top: 16px; padding: 10px 18px; background: #2563eb; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
-  pre { background: #f8fafc; border: 1px solid #e2e8f0; padding: 12px; border-radius: 6px; overflow-x: auto; margin-top: 16px; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MDCardCreateApp — 카드(MD) 생성 및 승인 게이트 워크스페이스</title>
+  <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
-  <h1>MDCardCreateApp 웹 입력 화면 (Front-end Web)</h1>
-  <label>사용자 ID</label>
-  <input id="userId" value="user_web" />
-  <label>주제</label>
-  <input id="topic" value="경제 선행지수 웹·모바일 푸시" />
-  <label>기술 스택 (REPLACE)</label>
-  <input id="stack" value="Flutter + FastAPI + PostgreSQL(JSONB) + WebPush/FCM" />
-  <label>추가 테스트 케이스 (줄바꿈으로 APPEND)</label>
-  <textarea id="tcs" rows="3">선행지수 발표 지연/결측치 경계값 검증
-웹·모바일 푸시 중복 발송 방지 검증</textarea>
-  <button onclick="sendCard()">Back-end API(/cards/generate) 요청</button>
-  <pre id="result">요청 결과가 여기에 표시됩니다.</pre>
-<script>
-async function sendCard() {
-  const payload = {
-    code: "WEB_INPUT_TOPIC",
-    user_id: document.getElementById("userId").value,
-    topic: document.getElementById("topic").value,
-    overrides: { tech_stack: { mode: "REPLACE", value: document.getElementById("stack").value } },
-    appends: {
-      test_cases: document.getElementById("tcs").value
-        .split("\n")
-        .map(v => ({ value: v.trim() }))
-        .filter(x => x.value)
-    }
-  };
-  try {
-    const res = await fetch("http://localhost:8000/cards/generate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    });
-    const data = await res.json();
-    document.getElementById("result").textContent = JSON.stringify(data, null, 2);
-  } catch (err) {
-    document.getElementById("result").textContent = "API 연결 실패(백엔드 서버 실행 여부 확인): " + err;
-  }
-}
-</script>
+  <header class="topbar">
+    <div>
+      <h1>MDCardCreateApp — 표준 개발 카드(MD) 생성 시스템</h1>
+      <div class="topbar-sub">3계층 병합(Base · Domain Pack · REPLACE/APPEND) · 설계서 수준 19개 산출물 · P01~P06 승인 게이트 · ZIP 내보내기</div>
+    </div>
+    <div class="topbar-meta">
+      <span id="healthStatus" class="health-pill">API 점검 중...</span>
+      <a href="/docs" target="_blank" class="btn btn-outline btn-sm">Swagger /docs</a>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- 좌측 컬럼: 프로젝트 생성 폼 + 프로젝트 목록 -->
+    <section>
+      <div class="panel">
+        <div class="panel-header">
+          <h2>1. 새 프로젝트 / 카드 세트 생성</h2>
+          <button type="button" id="btnResetForm" class="btn btn-outline btn-sm">초기화</button>
+        </div>
+
+        <div class="hint" style="margin-bottom: 8px;">대표 검증 샘플 3종 원클릭 불러오기:</div>
+        <div id="presetButtons" class="preset-row"></div>
+
+        <div id="formAlert" class="alert" role="alert"></div>
+
+        <form id="projectForm">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="userId">사용자 ID</label>
+              <input id="userId" type="text" value="user_web" required />
+            </div>
+            <div class="form-group">
+              <label for="projectCode">프로젝트 코드</label>
+              <input id="projectCode" type="text" value="CUSTOM_PROJECT" />
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="domainSelect">도메인 프리셋 (Domain Pack)</label>
+              <select id="domainSelect"></select>
+            </div>
+            <div class="form-group">
+              <label for="customDomain">직접 도메인 입력 (선택)</label>
+              <input id="customDomain" type="text" placeholder="미등록 입력 시 general 폴백" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="topic">주제 (필수)</label>
+            <input id="topic" type="text" placeholder="예: 경제 선행지수 웹·모바일 푸시" required />
+          </div>
+
+          <div class="form-group">
+            <label for="purpose">목적 (Why)</label>
+            <textarea id="purpose" rows="2" placeholder="비워 두면 Domain Pack 기본 목적이 자동 적용됩니다."></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="background">추진 배경</label>
+            <textarea id="background" rows="2" placeholder="비워 두면 Domain Pack 기본 배경이 자동 적용됩니다."></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="targetUsers">대상 사용자</label>
+            <input id="targetUsers" type="text" placeholder="예: 개발 리드, 데이터 분석가, 최종 사용자" />
+          </div>
+
+          <div class="form-group">
+            <label for="techStackReplace">기술 스택 오버라이드 (REPLACE)</label>
+            <input id="techStackReplace" type="text" placeholder="비워 두면 선택한 Domain Pack 기본 스택을 고정 재사용합니다." />
+            <div class="hint" id="defaultStackHint">선택 도메인 기본 스택: -</div>
+          </div>
+
+          <div class="form-group">
+            <label for="appendTestCases">추가 테스트 케이스 (APPEND, 줄바꿈 구분)</label>
+            <textarea id="appendTestCases" rows="3" placeholder="한 줄에 하나씩 입력 (공백·중복 자동 제거)"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="appendConstraints">추가 제약사항 (APPEND, 줄바꿈 구분)</label>
+            <textarea id="appendConstraints" rows="2" placeholder="예: 동일 이벤트 중복 알림 발송 금지"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="appendRequirements">추가 요구사항 (APPEND, 줄바꿈 구분)</label>
+            <textarea id="appendRequirements" rows="2" placeholder="예: 전체 산출물 ZIP 다운로드 지원"></textarea>
+          </div>
+
+          <button type="submit" id="btnCreateProject" class="btn btn-primary" style="width: 100%;">
+            표준 카드 세트 생성 (19개 파일)
+          </button>
+        </form>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>2. 생성된 프로젝트 목록 (<span id="projectCount">0</span>)</h2>
+          <button type="button" id="btnRefreshList" class="btn btn-outline btn-sm">새로고침</button>
+        </div>
+        <div class="form-group" style="display: flex; gap: 6px;">
+          <input id="filterUserId" type="text" placeholder="사용자 ID 필터 (비우면 전체)" />
+          <button type="button" id="btnFilterList" class="btn btn-outline btn-sm">조회</button>
+        </div>
+        <div id="projectList" class="project-list">
+          <div class="empty-state" style="padding: 20px;">생성된 프로젝트가 없습니다.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 우측 컬럼: 승인 게이트 & 문서 미리보기 -->
+    <section>
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 id="detailTitle">3. 프로젝트 상세 · 승인 게이트 · 문서 뷰어</h2>
+            <div id="detailSubtitle" class="hint">좌측에서 새 프로젝트를 생성하거나 목록에서 선택하세요.</div>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" id="btnDownloadZip" class="btn btn-primary btn-sm" disabled>
+              전체 ZIP 다운로드
+            </button>
+          </div>
+        </div>
+
+        <div id="detailAlert" class="alert" role="alert"></div>
+
+        <div id="detailEmpty" class="empty-state">
+          아직 선택된 프로젝트가 없습니다.<br />
+          좌측의 <strong>대표 샘플 3종 버튼</strong>으로 빠르게 시작하거나 직접 주제를 입력해 보세요.
+        </div>
+
+        <div id="detailContent" style="display: none;">
+          <div id="projectMetaStrip" class="meta-strip"></div>
+
+          <!-- P01~P06 진행 바 -->
+          <div id="stageStepper" class="stepper"></div>
+
+          <!-- 승인/반려 컨트롤 -->
+          <div class="gate-controls">
+            <span id="selectedStageLabel" style="font-weight: 700; font-size: 0.88rem;">선택 단계: P01_PLAN</span>
+            <button type="button" id="btnApproveStage" class="btn btn-success btn-sm">선택 단계 승인</button>
+            <input id="rejectReason" type="text" placeholder="반려 시 필수 사유 입력 (예: MVP 범위 보완 필요)" />
+            <button type="button" id="btnRejectStage" class="btn btn-danger btn-sm">선택 단계 반려</button>
+          </div>
+
+          <!-- 문서 탐색기 + MD/HTML 미리보기 -->
+          <div class="doc-workspace">
+            <nav id="docNav" class="doc-nav" aria-label="생성 문서 목록"></nav>
+            <div class="doc-viewer">
+              <div class="doc-viewer-bar">
+                <span id="docViewerTitle" class="doc-viewer-title">문서를 선택하세요</span>
+                <div class="view-tabs">
+                  <button type="button" id="btnTabHtml" class="btn btn-primary btn-sm">HTML 미리보기</button>
+                  <button type="button" id="btnTabRaw" class="btn btn-outline btn-sm">원문 (MD / SH)</button>
+                </div>
+              </div>
+              <iframe id="docIframe" class="doc-iframe" sandbox="allow-same-origin" title="문서 HTML 미리보기"></iframe>
+              <pre id="docRaw" class="doc-raw"></pre>
+            </div>
+          </div>
+
+          <!-- 변경 이력 및 경고 표시 -->
+          <div id="historyBox" class="history-box"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
 </body>
 </html>

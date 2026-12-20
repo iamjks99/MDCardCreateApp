@@ -58,16 +58,16 @@ python -m pytest tests -q
 ## 4. 로컬 FastAPI 서버 기동 및 확인
 ### Git Bash
 ```bash
-PYTHONPATH=. python -m uvicorn backend.api.main:app --reload --host 0.0.0.0 --port 8000
+PYTHONPATH=. python -m uvicorn backend.api.main:app --reload --host 127.0.0.1 --port 8088
 ```
 
 ### PowerShell
 ```powershell
 $env:PYTHONPATH = "."
-python -m uvicorn backend.api.main:app --reload --host 0.0.0.0 --port 8000
+python -m uvicorn backend.api.main:app --reload --host 127.0.0.1 --port 8088
 ```
 
-- **Verification:** `/health` 정상 응답, `/docs` Swagger 확인, (Phase 3 이후) `http://localhost:8000/` 웹 UI E2E 확인.
+- **Verification:** `http://127.0.0.1:8088/health` 정상 응답, `http://127.0.0.1:8088/docs` Swagger 확인, `http://127.0.0.1:8088/` 웹 UI E2E 확인.
 
 ---
 

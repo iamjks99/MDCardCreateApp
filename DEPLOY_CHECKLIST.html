@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MDCardCreateApp DEPLOY_CHECKLIST</title>
+  <style>
+    :root { --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #475569; --border: #e2e8f0; --accent: #2563eb; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Malgun Gothic', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 28px 16px; line-height: 1.65; }
+    main { max-width: 960px; margin: 0 auto; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 32px 36px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04); }
+    h1 { margin-top: 0; border-bottom: 2px solid var(--accent); padding-bottom: 10px; font-size: 1.7rem; }
+    h2 { margin-top: 28px; border-bottom: 1px solid var(--border); padding-bottom: 6px; font-size: 1.25rem; color: #1e293b; }
+    h3 { margin-top: 20px; font-size: 1.05rem; color: #334155; }
+    blockquote { margin: 14px 0; padding: 10px 14px; border-left: 4px solid var(--accent); background: #eff6ff; color: #1e3a8a; border-radius: 4px; }
+    code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-family: Consolas, 'Courier New', monospace; font-size: 0.9em; }
+    pre { background: #0f172a; color: #f8fafc; padding: 14px 16px; border-radius: 8px; overflow-x: auto; }
+    pre code { background: transparent; color: inherit; padding: 0; }
+    table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.94rem; }
+    th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; font-weight: 600; }
+    ul, ol { padding-left: 22px; }
+    li { margin: 4px 0; }
+    hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+  </style>
+</head>
+<body>
+  <main>
+<h1>MDCardCreateApp 배포 전 점검 체크리스트 (DEPLOY_CHECKLIST)</h1>
+<ul>
+<li><strong>시스템명:</strong> 카드(MD) 생성 시스템 (<code>MDCardCreateApp</code>)</li>
+<li><strong>대상 단계:</strong> <code>P06_DEPLOY</code> (Phase 1 ~ Phase 3 개발 및 자체 검증 완료, 로컬 배포 기동 상태)</li>
+<li><strong>로컬 실행 주소:</strong> <code>http://127.0.0.1:8088/</code> (Swagger: <code>http://127.0.0.1:8088/docs</code>, Health: <code>http://127.0.0.1:8088/health</code>)</li>
+<li><strong>검증 환경:</strong> Windows / <code>.venv/Scripts/python.exe</code> (<code>Python 3.14.4</code>)</li>
+</ul>
+<hr />
+<h2>1. 배포 전 점검 체크리스트</h2>
+<table><thead><tr><th>영역</th><th>점검 항목</th><th>점검 결과</th><th>확인 근거</th></tr></thead><tbody><tr><td><strong>환경·설정</strong></td><td><code>.env</code> 환경변수 분리 및 <code>.env.example</code> 최신화 (<code>DB_MODE</code>, <code>OUTPUT_DIR</code>, <code>GENERATOR_MODE</code>)</td><td><strong>PASS</strong></td><td><code>backend/core/config.py</code>, <code>.env.example</code></td></tr><tr><td><strong>Git·보안</strong></td><td><code>.env</code>, <code>.venv/</code>, <code>outputs/</code>, <code>logs/</code>, <code>*.db</code>, <code>*.recovered</code> Git 제외 및 민감 정보 미노출</td><td><strong>PASS</strong></td><td><code>.gitignore</code>, <code>config.to_safe_dict()</code> 마스킹, 테스트 검증</td></tr><tr><td><strong>의존성</strong></td><td><code>requirements.txt</code> 패키지 정합성 (<code>fastapi</code>, <code>uvicorn</code>, <code>pydantic</code>, <code>python-dotenv</code>, <code>pytest</code>, <code>httpx</code>)</td><td><strong>PASS</strong></td><td><code>.venv</code> 설치 및 <code>pytest tests -q</code> 통과</td></tr><tr><td><strong>DB·폴백</strong></td><td>SQLite <code>md_projects_json</code>(<code>project_id</code> PK + <code>(user_id, topic)</code> 유니크 키) 및 PostgreSQL(<code>JSONB</code>)/MySQL(<code>JSON</code>) 호환 스키마</td><td><strong>PASS</strong></td><td><code>backend/core/db_core.py</code>, <code>sql/schema_json_compat.sql</code></td></tr><tr><td><strong>장애 복구</strong></td><td>파일 쓰기 오류 <code>.recovered</code> 폴백, DB 오류 <code>fallback_db/*.json</code> 폴백, <code>outputs/execution.log</code> 기록</td><td><strong>PASS</strong></td><td><code>backend/core/file_core.py</code>, <code>db_core.py</code>, 테스트 검증</td></tr><tr><td><strong>안전 설치 4원칙</strong></td><td>① 폴더 생성 전 <code>y/n</code> 문의 ② 기존 설치 <code>SKIP</code> ③ 항목별 <code>y/n/q</code> 확인 ④ <code>logs/install_*.log</code> 기록</td><td><strong>PASS</strong></td><td><code>scripts/install_env.sh</code> 및 생성 번들 내 <code>scripts/install_env.sh</code></td></tr><tr><td><strong>도메인·No Stubs</strong></td><td><code>Domain Pack</code> 4종(+<code>general</code> 폴백), 3계층 병합(<code>REPLACE</code>/<code>APPEND</code>), 19개 산출물 및 6개 표준 섹션</td><td><strong>PASS</strong></td><td><code>tests/test_domain_phase1.py</code></td></tr><tr><td><strong>승인 게이트·API</strong></td><td>API 5종, 미승인 건너뛰기 <code>409</code> 차단, 반려 사유 필수 <code>400</code>, <code>PROGRESS.md</code> 자동 갱신, ZIP 내보내기</td><td><strong>PASS</strong></td><td><code>tests/test_api_phase2.py</code></td></tr><tr><td><strong>웹 UI·CORS·E2E</strong></td><td>CORS 헤더, 정적 웹 서빙(<code>/</code>), 브라우저 E2E 7단계(생성→열람→건너뛰기 차단→승인→반려→재승인→ZIP)</td><td><strong>PASS</strong></td><td><code>tests/test_web_phase3.py</code>, 브라우저 E2E (콘솔 오류 0건)</td></tr></tbody></table>
+<hr />
+<h2>2. 로컬 기동 및 검증 절차 (Port 8088)</h2>
+<h3>PowerShell 기동</h3>
+<pre><code>cd C:\MyProjectsAI\MDCardCreateApp
+if (Test-Path .\.venv\Scripts\Activate.ps1) { .\.venv\Scripts\Activate.ps1 }
+$env:PYTHONPATH = "."
+python -m uvicorn backend.api.main:app --reload --host 127.0.0.1 --port 8088</code></pre>
+<h3>기동 후 확인 포인트</h3>
+<ol>
+<li><code>http://127.0.0.1:8088/health</code> → <code>status: &quot;ok&quot;</code> 및 민감 정보 마스킹 확인</li>
+<li><code>http://127.0.0.1:8088/</code> → 상단 <code>API 정상 (sqlite / template)</code> 배지, 도메인 4종 및 대표 샘플 3종 로드 확인</li>
+<li><code>http://127.0.0.1:8088/docs</code> → REST API 5종 및 메타 엔드포인트 스펙 확인</li>
+<li>전체 회귀 테스트: <code>$env:PYTHONPATH = &quot;.&quot;; python -m pytest tests -q</code> → 실패 0건 (<code>38 passed</code>)</li>
+</ol>
+<hr />
+<h2>3. 장애 대응 및 롤백 계획 (Rollback Runbook)</h2>
+<ol>
+<li><strong>애플리케이션 코드 롤백 (Git 소단위 커밋 기준):</strong></li>
+</ol>
+<ul>
+<li>Phase 1 기준선 복원: <code>git checkout b7a0507</code> (또는 <code>git revert &lt;commit_hash&gt;</code>)</li>
+<li>Phase 2 기준선 복원: <code>git checkout 20b8d4c</code></li>
+</ul>
+<ol>
+<li><strong>로컬 DB 및 산출물 복구:</strong></li>
+</ol>
+<ul>
+<li>SQLite DB(<code>outputs/md_cards_local.db</code>) 손상 시 최근 백업 복사본 또는 <code>outputs/fallback_db/*.json</code> 폴백 파일에서 프로젝트 JSON을 복구한다.</li>
+<li>파일 I/O 오류 발생 시 <code>outputs/projects/&lt;project_id&gt;/*.recovered</code> 파일과 <code>outputs/execution.log</code>를 확인해 복원한다.</li>
+</ul>
+<ol>
+<li><strong>포트 충돌 대응:</strong></li>
+</ol>
+<ul>
+<li>8088 포트 사용 중 오류 시 <code>--port &lt;대체포트&gt;</code>로 기동하거나 기존 프로세스를 종료한 뒤 재기동한다.</li>
+</ul>
+<hr />
+<h2>4. 배포 반영 결과 및 사후 모니터링 항목</h2>
+<ul>
+<li><strong>반영 상태:</strong> 로컬 배포 서버(<code>http://127.0.0.1:8088</code>) 기동 완료 — 사용자 최종 실사용 검증 대기 중.</li>
+<li><strong>사후 모니터링 항목:</strong></li>
+<li><code>outputs/execution.log</code> 내 <code>[ERROR]</code> / <code>[WARN]</code> 발생 추이 (미등록 도메인 폴백, I/O 폴백 여부)</li>
+<li><code>outputs/fallback_db/</code> 및 <code>*.recovered</code> 파일 생성 여부</li>
+<li>추후 확장(2차): PostgreSQL(<code>JSONB</code>)·MySQL(<code>JSON</code>) 운영 DB 전환, <code>LLMContentGenerator</code> 외부 API 연동, Flutter 모바일 클라이언트 연결</li>
+</ul>
+  </main>
+</body>
+</html>
