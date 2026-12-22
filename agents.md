@@ -29,6 +29,6 @@
 ## 3. 산출물·환경·품질 기준
 
 - **포맷/언어:** 문서는 **Markdown(`.md`)** 및 **HTML(`.html`)**만 작성(**Word `.doc`/`.docx` 금지**). 모든 문서·UI·보고는 한국어 기준.
-- **실행 환경:** 프로젝트 루트 `C:\MyProjectsAI\MDCardCreateApp`. Windows 별칭 충돌 방지를 위해 반드시 `.venv` 내 Python(`3.14.4`) 사용. PostgreSQL·Flutter는 보류 상태이므로 **Python + FastAPI + SQLite(JSON 호환) + HTML/JS 웹 UI**로 완전 동작해야 함.
+- **실행 환경:** 프로젝트 루트 `C:\MyProjectsAI\MDCardCreateApp` (`/c/MyProjectsAI/MDCardCreateApp`). 기본 셸 기준은 **Git Bash**로 통일하며(PowerShell 명령은 사용자 요청 시에만 제공), Windows 별칭 충돌 방지를 위해 반드시 `.venv` 내 Python(`3.14.4`) 사용. PostgreSQL·Flutter는 보류 상태이므로 **Python + FastAPI + SQLite(JSON 호환) + HTML/JS 웹 UI**로 완전 동작해야 함.
 - **계층 경계:** `backend/core`(인프라·`.env`) / `backend/domain`(병합·카드 생성·`ContentGenerator`) / `backend/api`(라우터·승인·CORS·정적 서빙) / `frontend/web`(웹 UI).
 - **완료 기준(DoD):** 기존 + 신규 SW공학 4대 기법(**동등 분할, 경계값 분석, 상태 전이·결정 테이블, 오류 추정**) `pytest` 전 항목 통과, I/O 오류 로그(`outputs/execution.log`) 및 폴백(`.recovered`/JSON) 유지, `.env`·API 키 등 민감 정보 노출 금지.

@@ -4,22 +4,14 @@
 
 ---
 
-## 1. 사전 환경 점검 및 `.venv` 활성화 (필수 선행)
-Windows 환경의 `WindowsApps` 별칭 충돌을 피하기 위해 모든 Python 명령 전에 `.venv` 활성화를 먼저 점검하고 통과 시에만 다음 단계를 실행한다.
+## 1. 사전 환경 점검 및 `.venv` 활성화 (필수 선행, Git Bash 기본)
+Windows 환경의 `WindowsApps` 별칭 충돌을 피하기 위해 모든 Python 명령 전에 `.venv` 활성화를 먼저 점검하고 통과 시에만 다음 단계를 실행한다. (명령 안내는 **Git Bash 기본**, PowerShell은 사용자 요청 시에만 사용)
 
-### Git Bash
+### Git Bash (기본)
 ```bash
 cd /c/MyProjectsAI/MDCardCreateApp
 test -f .venv/Scripts/activate && source .venv/Scripts/activate || echo "[실패] .venv 확인 필요"
 which python
-python --version
-```
-
-### PowerShell
-```powershell
-cd C:\MyProjectsAI\MDCardCreateApp
-if (Test-Path .\.venv\Scripts\Activate.ps1) { .\.venv\Scripts\Activate.ps1 } else { Write-Host "[실패] .venv 확인 필요" }
-(Get-Command python).Source
 python --version
 ```
 
@@ -40,15 +32,9 @@ python --version
 ## 3. 단위·통합 테스트 실행 (`pytest`)
 - 임시 백업 폴더 충돌을 막기 위해 `tests` 경로를 명시하고, 향후 CLI 자동화 도구와도 호환되도록 간결한 표준 출력(`-q`)으로 실행한다.
 
-### Git Bash
+### Git Bash (기본)
 ```bash
 PYTHONPATH=. python -m pytest tests -q
-```
-
-### PowerShell
-```powershell
-$env:PYTHONPATH = "."
-python -m pytest tests -q
 ```
 
 - **Verification:** 실패 0건(`passed`) 확인. 실패 시 원본 오류 메시지를 확인해 수정 후 재실행하며, 통과 전에는 완료 보고하지 않는다.
@@ -56,24 +42,18 @@ python -m pytest tests -q
 ---
 
 ## 4. 로컬 FastAPI 서버 기동 및 확인
-### 간편 시작 / 종료 스크립트 (권장, 기본 포트 8088)
-```powershell
-.\scripts\start_server.bat
-.\scripts\stop_server.bat
+### 간편 시작 / 종료 스크립트 (Git Bash 기본, 포트 8088)
+```bash
+./scripts/start_server.sh
+./scripts/stop_server.sh
 # 다른 포트 지정 예시:
-.\scripts\start_server.bat 8090
-.\scripts\stop_server.bat 8090
+./scripts/start_server.sh 8090
+./scripts/stop_server.sh 8090
 ```
 
 ### Git Bash (직접 실행)
 ```bash
 PYTHONPATH=. python -m uvicorn backend.api.main:app --reload --host 127.0.0.1 --port 8088
-```
-
-### PowerShell (직접 실행)
-```powershell
-$env:PYTHONPATH = "."
-python -m uvicorn backend.api.main:app --reload --host 127.0.0.1 --port 8088
 ```
 
 - **Verification:** `http://127.0.0.1:8088/health` 정상 응답, `http://127.0.0.1:8088/docs` Swagger 확인, `http://127.0.0.1:8088/` 웹 UI E2E 확인.
