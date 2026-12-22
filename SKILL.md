@@ -56,12 +56,21 @@ python -m pytest tests -q
 ---
 
 ## 4. 로컬 FastAPI 서버 기동 및 확인
-### Git Bash
+### 간편 시작 / 종료 스크립트 (권장, 기본 포트 8088)
+```powershell
+.\scripts\start_server.bat
+.\scripts\stop_server.bat
+# 다른 포트 지정 예시:
+.\scripts\start_server.bat 8090
+.\scripts\stop_server.bat 8090
+```
+
+### Git Bash (직접 실행)
 ```bash
 PYTHONPATH=. python -m uvicorn backend.api.main:app --reload --host 127.0.0.1 --port 8088
 ```
 
-### PowerShell
+### PowerShell (직접 실행)
 ```powershell
 $env:PYTHONPATH = "."
 python -m uvicorn backend.api.main:app --reload --host 127.0.0.1 --port 8088
