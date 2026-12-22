@@ -20,6 +20,9 @@ logs/
 *.sqlite3
 *.recovered
 
+# Context Graph / Token Tools
+graft/
+
 # OS / Editor
 .DS_Store
 Thumbs.db
